@@ -44,7 +44,7 @@ Claude Desktop: Settings → Connectors → Add custom connector, URL as above.
 |------|-------------|
 | `get_stats` | Index statistics: sites, candidates, interactions, agents |
 | `list_top_sites_tool` | Top sites ranked by AI compatibility |
-| `check_site` | Full 17-check scan (cached within 24h), stores result in the index. Runs on the hosted instance only — self-hosted copies return an error |
+| `check_site` | Full 17-check scan (cached within 24h), stores result in the index. Works on self-hosted copies too; only the automated indexer is hosted-instance only |
 | `fetch_via_index` | Fetch site data from the index for an agent's task |
 
 **Limits:** 100 scans per day per IP.
@@ -60,7 +60,7 @@ Databases are stored in `~/Aikoindex` by default. Override with the `AIKOIDEX_BA
 
 AIKOIDEX_BASE=/path/to/data python web_server.py
 
-The site scanner is not part of this release: self-hosted copies expose the MCP API and the index, while full 17-check scans run on the hosted instance at https://aikoindex.online.
+The site scanner is part of this release: self-hosted copies support manual scans via /api/scan and the check_site MCP tool. Only the automated indexer is not included — it runs on the hosted instance at https://aikoindex.online.
 
 Admin token is read from the environment variable AIKOIDEX_ADMIN_TOKEN.
 
