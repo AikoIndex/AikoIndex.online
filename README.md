@@ -37,10 +37,10 @@ Claude Desktop: Settings → Connectors → Add custom connector, URL as above.
 |------|-------------|
 | `get_stats` | Index statistics: sites, candidates, interactions, agents |
 | `list_top_sites_tool` | Top sites ranked by AI compatibility |
-| `check_site` | Full 17-check scan (cached within 24h), stores result in the index |
+| `check_site` | Full 17-check scan (cached within 24h), stores result in the index. Runs on the hosted instance only — self-hosted copies return an error |
 | `fetch_via_index` | Fetch site data from the index for an agent's task |
 
-Limits: 100 scans per day per IP.
+**Limits:** 100 scans per day per IP.
 
 ## Self-hosting
 
