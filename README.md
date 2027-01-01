@@ -1,3 +1,4 @@
+
 # AikoIndex
 
 AI Compatibility Ranking of Websites — a live index that scans sites for
@@ -6,6 +7,12 @@ AI accessibility and lets AI agents query the index via MCP.
 AikoIndex helps two audiences at once: site owners see how visible their
 resources are to AI agents, and agents get a reliable directory of sites
 with pre-computed accessibility data instead of guessing from page text.
+
+![License](https://img.shields.io/badge/license-MIT-blue)
+![MCP Registry](https://img.shields.io/badge/registry-io.github.AikoIndex-blueviolet)
+![Endpoint](https://img.shields.io/badge/endpoint-aikoindex.online/mcp-success)
+
+Listed in the official MCP registry: [`io.github.AikoIndex/aikoindex.online`](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.AikoIndex)
 
 ## How it works
 
