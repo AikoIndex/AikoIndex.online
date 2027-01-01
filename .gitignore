@@ -4,3 +4,4 @@ agent_test.py
 *.csv
 *.pyc
 __pycache__/
+auto_indexer.py
