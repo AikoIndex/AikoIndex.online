@@ -4,7 +4,7 @@ import sqlite3
 import time
 from datetime import datetime, timedelta, timezone
 
-BASE_DIR = "/var/www/u3787807/data/Aikoindex"
+BASE_DIR = os.environ.get("AIKOIDEX_BASE", os.path.join(os.path.expanduser("~"), "Aikoindex"))
 MAIN_DB = os.path.join(BASE_DIR, "main.db")
 POTENTIAL_DB = os.path.join(BASE_DIR, "potential.db")
 
