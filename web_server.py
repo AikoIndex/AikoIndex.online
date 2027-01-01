@@ -15,7 +15,16 @@ from db import (
     check_client_limit, consume_client_limit, record_interaction,
     upsert_agent_seen, log_agent_event, list_agents, list_agent_events
 )
-from scanner import scan_site
+
+try:
+    from scanner import scan_site
+    SCANNER_AVAILABLE = True
+except ImportError:
+    SCANNER_AVAILABLE = False
+    scan_site = None
+
+SCANNER_UNAVAILABLE = ("Scanner is not part of the public release. "
+                       "Use the hosted instance at https://aikoindex.online")
 
 import os  # noqa: E402
 ADMIN_TOKEN = os.environ.get("AIKOIDEX_ADMIN_TOKEN", "")
@@ -162,6 +171,9 @@ def api_scan():
     url = normalize_url(raw_url)
     if is_junk_url(url):
         return jsonify({"error": "invalid or junk url"}), 400
+
+    if not SCANNER_AVAILABLE:
+        return jsonify({"error": SCANNER_UNAVAILABLE}), 503
 
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
     agent_id = request.headers.get("X-Agent-Id", f"ip:{ip}")
@@ -351,7 +363,7 @@ def _prune_sessions():
 
 
 def _mcp_identity():
-    """Всегда returns кортеж (agent_id, client_id)."""
+    """Всегда возвращает кортеж (agent_id, client_id)."""
     sid = request.headers.get("Mcp-Session-Id", "")
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "unknown").split(",")[0].strip()
     if sid and sid in sessions:
@@ -367,6 +379,9 @@ def _mcp_check_site(args):
     url = normalize_url(raw_url)
     if is_junk_url(url):
         raise ValueError("invalid or junk url")
+
+    if not SCANNER_AVAILABLE:
+        raise ValueError(SCANNER_UNAVAILABLE)
 
     agent_id, client_id = _mcp_identity()
     if args.get("agent_id"):
