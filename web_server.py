@@ -13,7 +13,8 @@ from db import (
     list_top_sites, init_db, upsert_site, touch_site, is_fresh,
     get_site_with_history, get_stats, normalize_url, is_junk_url,
     check_client_limit, consume_client_limit, record_interaction,
-    upsert_agent_seen, log_agent_event, list_agents, list_agent_events
+    upsert_agent_seen, log_agent_event, list_agents, list_agent_events,
+    bump_scan, last_scan_age_sec, FORCE_COOLDOWN_MIN
 )
 
 try:
@@ -183,9 +184,15 @@ def api_scan():
     if not ok:
         return jsonify({"error": "Daily scan limit reached (100/day per IP)."}), 429
 
+    bump_scan(not agent_id.startswith("ip:"))
+
+    force = bool(body.get("force") or body.get("fresh"))
+
     # Порядок важен: сначала проверяем свежесть кеша, и только если записи
     # нет или она старше 24 часов — сканируем и сохраняем.
-    if is_fresh(url):
+    # force:true пропускает кеш — ручной запрос должен показать свежую
+    # картину (вебмастер проверяет, внедрились ли его изменения).
+    if is_fresh(url) and not force:
         site, history, _found = touch_site(url, agent_id=agent_id)
         if site is not None:
             return jsonify({
@@ -196,6 +203,16 @@ def api_scan():
                 "details": _as_dict(site.get("compat_details")),
                 "cached": True,
             })
+
+    # Защита от спама форс-пересканами: один и тот же URL — не чаще раза в
+    # FORCE_COOLDOWN_MIN минут. Кулдаун отсчитывается от самого свежего скана.
+    age = last_scan_age_sec(url)
+    if force and age is not None and age < FORCE_COOLDOWN_MIN * 60:
+        return jsonify({
+            "error": (f"This site was scanned {int(age // 60)} min ago. "
+                      f"Forced rescans are allowed once every {FORCE_COOLDOWN_MIN} minutes."),
+            "retry_after_sec": int(FORCE_COOLDOWN_MIN * 60 - age),
+        }), 429
 
     consume_client_limit(client_id)
     result = _scan_with_sem(url)
@@ -345,8 +362,10 @@ def _summary_top_sites(items: list) -> str:
 
 
 def _summary_stats(s: dict) -> str:
+    scans = s.get("scans") or {}
     return (f"Sites: {s.get('sites', 0)} · Potential: {s.get('potential', 0)} · "
-            f"Interactions: {s.get('interactions', 0)} · Agents: {s.get('agents', 0)}")
+            f"Interactions: {s.get('interactions', 0)} · Agents: {s.get('agents', 0)} · "
+            f"Scans: {scans.get('manual', 0)} manual / {scans.get('agent', 0)} agent")
 
 
 # Сессии MCP: имя клиента из initialize становится agent_id
@@ -390,6 +409,8 @@ def _mcp_check_site(args):
     ok, _ = check_client_limit(client_id)
     if not ok:
         raise ValueError("Daily scan limit reached (100/day per IP)")
+
+    bump_scan(True)
 
     # Сначала свежесть кеша — только потом решение о скане
     if is_fresh(url):

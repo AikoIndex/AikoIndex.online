@@ -13,6 +13,7 @@ CACHE_TTL_HOURS = 24
 DAILY_LIMIT_PER_CLIENT = 100
 PROMOTE_MIN_SPREAD_SEC = 0
 STALE_DAYS = 7  # сколько дней кандидат живёт без запросов, прежде чем его удалит очистка
+FORCE_COOLDOWN_MIN = 10  # минимальный интервал между принудительными пересканами одного URL
 
 COMPAT_TOTAL = 17  # 16 прежних чеков + has_mcp
 
@@ -47,6 +48,8 @@ def _ensure_column(conn, table, column_def):
 
 def init_db():
     c_main = get_main_conn()
+    c_main.execute("CREATE TABLE IF NOT EXISTS metrics ("
+                   "key TEXT PRIMARY KEY, value INTEGER NOT NULL DEFAULT 0)")
     c_main.executescript("""
     CREATE TABLE IF NOT EXISTS sites_main (
         url TEXT PRIMARY KEY,
@@ -290,6 +293,30 @@ def list_agent_events(agent_id: str, limit=100):
 
 # ---------- Счётчики и кэш ----------
 
+def bump_scan(is_agent: bool) -> None:
+    """+1 в глобальный счётчик сканов: scans_manual или scans_agent."""
+    key = "scans_agent" if is_agent else "scans_manual"
+    conn = _connect(MAIN_DB)
+    try:
+        conn.execute(
+            "INSERT INTO metrics (key, value) VALUES (?, 1) "
+            "ON CONFLICT(key) DO UPDATE SET value = value + 1",
+            (key,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_scan_counts():
+    conn = _connect(MAIN_DB)
+    try:
+        rows = dict(conn.execute(
+            "SELECT key, value FROM metrics WHERE key IN ('scans_manual', 'scans_agent')"))
+    finally:
+        conn.close()
+    return rows.get("scans_manual", 0), rows.get("scans_agent", 0)
+
+
 def _bump_counters(conn, table, url, agent_id, is_potential=False):
     if is_potential:
         row = conn.execute(
@@ -331,23 +358,48 @@ def _bump_counters(conn, table, url, agent_id, is_potential=False):
         )
 
 
+def _last_scan_dt(row_value: str):
+    """Разбирает ISO-время последнего скана с учётом отсутствующего tz."""
+    if not row_value:
+        return None
+    try:
+        dt = datetime.fromisoformat(row_value)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except Exception:
+        return None
+
+
 def is_fresh(url: str) -> bool:
     """Проверяет, сканировался ли сайт менее 24 часов назад."""
     for db_path, table in ((MAIN_DB, "sites_main"), (POTENTIAL_DB, "sites_potential")):
         conn = _connect(db_path)
         row = conn.execute(f"SELECT last_scanned FROM {table} WHERE url=?", (url,)).fetchone()
         conn.close()
-        if row and row["last_scanned"]:
-            try:
-                dt = datetime.fromisoformat(row["last_scanned"])
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
+        if row:
+            dt = _last_scan_dt(row["last_scanned"])
+            if dt:
                 age_h = (datetime.now(timezone.utc) - dt).total_seconds() / 3600.0
                 if age_h < CACHE_TTL_HOURS:
                     return True
-            except Exception:
-                pass
     return False
+
+
+def last_scan_age_sec(url: str):
+    """Секунды с последнего скана или None, если сайт ещё не сканировался."""
+    newest = None
+    for db_path, table in ((MAIN_DB, "sites_main"), (POTENTIAL_DB, "sites_potential")):
+        conn = _connect(db_path)
+        row = conn.execute(f"SELECT last_scanned FROM {table} WHERE url=?", (url,)).fetchone()
+        conn.close()
+        if row:
+            dt = _last_scan_dt(row["last_scanned"])
+            if dt and (newest is None or dt > newest):
+                newest = dt
+    if newest is None:
+        return None
+    return (datetime.now(timezone.utc) - newest).total_seconds()
 
 
 def touch_site(url, agent_id="anonymous"):
@@ -565,7 +617,9 @@ def get_stats():
     finally:
         c_main.close()
         c_pot.close()
-    return {"sites": sites_main, "potential": sites_pot, "interactions": inter, "agents": agents}
+    sm, sa = get_scan_counts()
+    return {"sites": sites_main, "potential": sites_pot, "interactions": inter, "agents": agents,
+            "scans": {"manual": sm, "agent": sa}}
 
 
 # ---------- Ротация, промоушен, очистка ----------
