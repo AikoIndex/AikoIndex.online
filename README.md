@@ -46,13 +46,16 @@ Limits: 100 scans per day per IP.
 
 Requires Python 3.10+ and a WSGI host (developed against Passenger).
 
-    pip install -r requirements.txt
+pip install -r requirements.txt
+Point the web app to web_server.py; static files (index.html, llms.txt) live in the same directory. Databases (main.db, potential.db) are created automatically on first start.
 
-Point the web app to `web_server.py`; static files (`index.html`, `llms.txt`)
-live in the same directory. Databases (`main.db`, `potential.db`) are created
-automatically on first start.
+Databases are stored in `~/Aikoindex` by default. Override with the `AIKOIDEX_BASE` environment variable — useful for running a second instance side by side:
 
-Admin token is read from the environment variable `AIKOIDEX_ADMIN_TOKEN`.
+AIKOIDEX_BASE=/path/to/data python web_server.py
+
+The site scanner is not part of this release: self-hosted copies expose the MCP API and the index, while full 17-check scans run on the hosted instance at https://aikoindex.online.
+
+Admin token is read from the environment variable AIKOIDEX_ADMIN_TOKEN.
 
 ## License
 
