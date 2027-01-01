@@ -1,0 +1,36 @@
+# AikoIndex
+
+> Live AI-compatibility index of websites. AikoIndex scans sites for AI-accessibility
+> (llms.txt, structured data, readability without JavaScript, crawler access), ranks them
+> and lets AI agents query the index through MCP.
+
+## MCP endpoint
+
+The server speaks JSON-RPC 2.0 over HTTP (MCP protocol version 2025-06-18).
+
+- Endpoint: https://aikoindex.online/mcp
+- Session: the server returns an `Mcp-Session-Id` header on `initialize`; send it back
+  in that same header on subsequent requests.
+  Registry: io.github.AikoIndex/aikoindex.online
+
+## Tools
+
+- get_stats: current index statistics (indexed sites, potential sites, interactions, agents).
+- list_top_sites_tool: ranked list of indexed sites with compatibility scores.
+- check_site: scan a site for 17 AI-accessibility checks (llms.txt, Schema.org, JSON-LD,
+  readability without JavaScript, crawler and AI-bot access, HTTPS, canonical URL and more);
+  results are cached for 24 hours.
+- fetch_via_index: fetch a site through the index; the interaction is recorded and feeds
+  the site's ranking.
+
+## Limits
+
+Up to 100 site scans per client per day (UTC). Every interaction is counted and feeds the
+public ranking.
+
+## Contact
+
+To exclude a site from the index or report abuse: aikoindex@gmail.com
+
+# Registry
+io.github.AikoIndex/aikoindex.online

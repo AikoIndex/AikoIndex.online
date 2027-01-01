@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AikoIndex — live AI-compatibility index of websites: scans sites for AI accessibility, ranks them and lets AI agents query the index via MCP.">
+<link rel="canonical" href="https://aikoindex.online/">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/favicon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "AikoIndex",
+  "url": "https://aikoindex.online",
+  "description": "Live AI-compatibility index of websites with MCP access for AI agents."
+}
+</script>
+<title>AikoIndex — AI Compatibility Ranking of Websites</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    background: #0b0e13;
+    color: #c9d1d9;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    margin: 0;
+  }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  .hero-card {
+    background: #11161d;
+    border: 1px solid #1e2733;
+    border-radius: 10px;
+    padding: 20px 26px;
+    color: #8b949e;
+    font-size: 14.5px;
+    line-height: 1.65;
+    margin-bottom: 22px;
+  }
+  .hero-card b { color: #c9d1d9; }
+  .hero-card a { color: #58a6ff; text-decoration: none; }
+  .hero-card a:hover { text-decoration: underline; }
+  .hero-card p { margin: 0 0 10px; }
+  .hero-card p:last-child { margin-bottom: 0; }
+
+  .mcp-card {
+    background: #11161d;
+    border: 1px solid #1e2733;
+    border-left: 3px solid #4ade80;
+    border-radius: 10px;
+    padding: 18px 26px;
+    margin-bottom: 30px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: #8b949e;
+  }
+  .mcp-card h3 { color: #4ade80; margin: 0 0 8px; font-size: 17px; }
+  .mcp-card p { margin: 0 0 10px; }
+  .mcp-card p:last-child { margin-bottom: 0; }
+  .mcp-card code {
+    background: #0f141b; border: 1px solid #232b36; border-radius: 5px;
+    padding: 1px 6px; font-size: 13px; color: #c9d1d9;
+  }
+
+  h1.section { color: #4ade80; font-size: 27px; font-weight: 600; margin: 0 0 16px; }
+  h2.section { color: #4ade80; font-size: 27px; font-weight: 600; margin: 0 0 16px; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 10px; }
+  .stat-cube { background: #11161d; border: 1px solid #232b36; border-radius: 10px; padding: 18px 10px 14px; text-align: center; }
+  .stat-cube .num { color: #58a6ff; font-size: 27px; font-weight: 600; line-height: 1.1; }
+  .stat-cube .lbl { color: #8b949e; font-size: 13px; margin-top: 6px; }
+  .stat-cube.clickable { cursor: pointer; }
+  .stat-cube.clickable:hover { border-color: #1f6feb; }
+  .stats-line { color: #8b949e; font-size: 13px; margin: 0 0 16px; }
+
+  .controls { display: flex; gap: 12px; margin-bottom: 20px; }
+  input.search {
+    flex: 1; background: #0f141b; border: 1px solid #232b36; border-radius: 8px;
+    padding: 10px 14px; color: #c9d1d9; font-size: 14px; outline: none;
+  }
+  input.search:focus { border-color: #1f6feb; }
+  button.scan {
+    background: #1f6feb; border: none; color: #fff; border-radius: 8px;
+    padding: 10px 20px; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  button.scan:hover { background: #388bfd; }
+  button.scan:disabled { opacity: .6; cursor: default; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    color: #8b949e; text-align: left; font-weight: 500; padding: 10px 12px;
+    border-bottom: 1px solid #232b36; font-size: 13px; white-space: nowrap;
+  }
+  td { padding: 13px 12px; border-bottom: 1px solid #161c25; vertical-align: middle; }
+  tr.site-row { cursor: pointer; }
+  tr.site-row:hover td { background: #10151c; }
+  td a.site-link { color: #58a6ff; text-decoration: none; word-break: break-word; }
+  td a.site-link:hover { text-decoration: underline; }
+  .muted { color: #6e7681; }
+  .center { text-align: center; }
+
+  .badge { display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .badge.green  { background: rgba(46,160,67,.25);  color: #4ade80; }
+  .badge.orange { background: rgba(210,153,34,.25); color: #e3b341; }
+  .badge.red    { background: rgba(248,81,73,.25);  color: #f85149; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(1,4,9,.7);
+    display: none; align-items: flex-start; justify-content: center;
+    z-index: 50; padding: 48px 16px; overflow-y: auto;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #161b22; border: 1px solid #2a3441; border-radius: 12px;
+    max-width: 780px; width: 100%; padding: 26px 30px 24px; position: relative;
+  }
+  .modal h3 { color: #58a6ff; margin: 0 40px 8px 0; font-size: 20px; line-height: 1.35; }
+  .modal .site-url { font-size: 14px; margin-bottom: 8px; }
+  .modal .site-url a { color: #58a6ff; text-decoration: none; }
+  .modal .site-url a:hover { text-decoration: underline; }
+  .modal .meta { color: #8b949e; font-size: 14px; margin-bottom: 16px; }
+  .modal h4 { color: #4ade80; font-size: 16px; font-weight: 600; margin: 16px 0 8px; }
+  .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+  .check-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 2px; border-bottom: 1px solid #21262d; font-size: 14.5px;
+  }
+  .check-yes { color: #4ade80; font-weight: 600; }
+  .check-no  { color: #f85149; font-weight: 600; }
+  .check-na  { color: #6e7681; font-weight: 600; }
+  .inter-list { font-size: 13.5px; color: #8b949e; line-height: 1.7; }
+  .inter-list .ag { color: #c9d1d9; }
+  .close-btn {
+    position: absolute; top: 12px; right: 16px; background: none; border: none;
+    color: #8b949e; font-size: 22px; cursor: pointer; line-height: 1;
+  }
+  .close-btn:hover { color: #c9d1d9; }
+  .delete-btn {
+    margin-top: 16px; background: rgba(248,81,73,.12); color: #f85149;
+    border: 1px solid rgba(248,81,73,.4); border-radius: 8px;
+    padding: 8px 16px; font-size: 13px; cursor: pointer;
+  }
+  .delete-btn:hover { background: rgba(248,81,73,.22); }
+  .modal .err-msg { color: #f85149; font-size: 14px; margin: 8px 0 0; }
+  .back-btn {
+    margin-bottom: 12px; background: #21262d; color: #c9d1d9; border: 1px solid #2a3441;
+    border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+  }
+  .back-btn:hover { background: #2a3441; }
+
+  @media (max-width: 760px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .check-grid { grid-template-columns: 1fr; }
+    .controls { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="hero-card">
+    <p>AI compatibility ranking of websites. We help agents find resources and help site owners become visible to AI.</p>
+    <p><b>Two indices:</b> Compatibility Index (how many of the 17 AI-accessibility checks a site passes) and Trust Index (should it be trusted?).</p>
+    <p>Each scan runs 17 checks &mdash; llms.txt, structured data (Schema.org, JSON-LD), readability without JavaScript, crawler and AI-bot access, MCP server &mdash; and caches the result for 24 hours. Limit: 100 scans per day per IP.</p>
+    <p>MCP endpoint: <a href="https://aikoindex.online/mcp">https://aikoindex.online/mcp</a></p>
+  </div>
+
+  <div class="mcp-card">
+    <h3>What is MCP?</h3>
+    <p>The Model Context Protocol (MCP) is an open standard that lets AI agents talk to a website as a set of callable tools: search, fetch data, run actions. Instead of guessing from page text, an agent connects to the site&rsquo;s MCP server and works with it directly &mdash; the way apps connect to an API.</p>
+    <p>AikoIndex is one of the few indexes that actively probes for MCP support. During each scan we send a harmless JSON-RPC <code>initialize</code> handshake to the site&rsquo;s <code>/mcp</code> and <code>/api/mcp</code> endpoints and look for an MCP announcement in <code>llms.txt</code>.</p>
+    <p>A site earns its <b>MCP server</b> point in one of two ways: answer the JSON-RPC <code>initialize</code> request on <code>/mcp</code> (or <code>/api/mcp</code>) with a valid protocol response, or mention your MCP server in <code>llms.txt</code> so agents can discover it.</p>
+  </div>
+
+  <h1 class="section">AI Compatibility Index</h1>
+
+  <div class="stats-row">
+    <div class="stat-cube"><div class="num" id="stat-sites">&ndash;</div><div class="lbl">Main sites</div></div>
+    <div class="stat-cube"><div class="num" id="stat-potential">&ndash;</div><div class="lbl">Potential sites</div></div>
+    <div class="stat-cube"><div class="num" id="stat-interactions">&ndash;</div><div class="lbl">Interactions</div></div>
+    <div class="stat-cube clickable" id="cube-agents" title="Show agents"><div class="num" id="stat-agents">&ndash;</div><div class="lbl">Agents</div></div>
+  </div>
+  <div class="stats-line" id="stats-line">Main sites: &ndash; &middot; Potential: &ndash; &middot; Interactions: &ndash; &middot; Agents: &ndash;</div>
+
+  <div class="controls">
+    <input type="text" class="search" id="searchInput" placeholder="Search site or URL...">
+    <button class="scan" id="scanBtn">Scan site</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Site</th>
+        <th class="center">Score</th>
+        <th class="center">Trust</th>
+        <th class="center">Interactions</th>
+        <th>Scanned</th>
+      </tr>
+    </thead>
+    <tbody id="sitesBody">
+      <tr><td colspan="5" class="muted">Loading&hellip;</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close-btn" id="closeBtn" title="Close">&times;</button>
+    <h3 id="mTitle">Site</h3>
+    <div class="site-url" id="mUrl"><a href="#"></a></div>
+    <div class="meta" id="mMeta"></div>
+    <h4>Checklist</h4>
+    <div class="check-grid" id="mChecks"></div>
+    <h4>Recent interactions</h4>
+    <div class="inter-list" id="mInteractions">No interactions yet.</div>
+    <button class="delete-btn" id="deleteBtn">Delete site</button>
+    <div class="err-msg" id="mErr" style="display:none"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="agentOverlay">
+  <div class="modal">
+    <button class="close-btn" id="agentCloseBtn" title="Close">&times;</button>
+    <h3 id="aTitle">Agents</h3>
+    <div class="meta" id="aMeta"></div>
+    <div id="agentBody"></div>
+  </div>
+</div>
+
+<script>
+const CHECKS = [
+  {key:"llms_txt",            label:"llms.txt"},
+  {key:"robots_allows_ai",    label:"robots allows AI"},
+  {key:"has_schema_org",      label:"Schema.org"},
+  {key:"has_json_ld",         label:"JSON-LD"},
+  {key:"readable_without_js", label:"Readable without JS"},
+  {key:"has_sitemap",         label:"Sitemap"},
+  {key:"https",               label:"HTTPS"},
+  {key:"blocks_crawlers",     label:"Blocks crawlers",    invert:true},
+  {key:"has_meta_description",label:"Meta description"},
+  {key:"has_title",           label:"Title"},
+  {key:"ai_bots_allowed",     label:"AI bots allowed",    nullable:true},
+  {key:"ssr_content",         label:"SSR content"},
+  {key:"sitemap_in_robots",   label:"Sitemap in robots"},
+  {key:"rich_json_ld",        label:"Rich JSON-LD"},
+  {key:"has_canonical",       label:"Canonical URL"},
+  {key:"meta_noai",           label:"Meta noai",          invert:true},
+  {key:"single_h1",           label:"Single H1"},
+  {key:"blocked_by_antibot",  label:"Blocked by anti-bot",invert:true},
+  {key:"has_mcp",             label:"MCP server"}
+];
+let sites = [];
+
+function fmtDate(v) {
+  if (v === undefined || v === null || v === "") return "\u2014";
+  const d = (typeof v === "number") ? new Date(v * 1000) : new Date(v);
+  if (isNaN(d)) return String(v);
+  return d.toLocaleString("en-US");
+}
+function fmtNum(v) {
+  if (v === undefined || v === null || v === "") return "\u2014";
+  const n = Number(v);
+  return isNaN(n) ? v : n.toFixed(1);
+}
+function badgeClass(score, total) {
+  const r = total ? score / total : 0;
+  if (r >= 0.7) return "green";
+  if (r >= 0.4) return "orange";
+  return "red";
+}
+function scanDate(s) {
+  return s.scan_time || s.scanned_at || s.last_scan || s.timestamp;
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch("/api/stats");
+    const s = await r.json();
+    const sites = s.sites ?? 0;
+    const potential = s.potential ?? 0;
+    const interactions = s.interactions ?? 0;
+    const agents = s.agents ?? 0;
+    document.getElementById("stat-sites").textContent = sites;
+    document.getElementById("stat-potential").textContent = potential;
+    document.getElementById("stat-interactions").textContent = interactions;
+    document.getElementById("stat-agents").textContent = agents;
+    document.getElementById("stats-line").textContent =
+      "Main sites: " + sites + " \u00b7 Potential: " + potential +
+      " \u00b7 Interactions: " + interactions + " \u00b7 Agents: " + agents;
+  } catch (e) { /* keep dashes */ }
+}
+
+async function loadSites() {
+  try {
+    const r = await fetch("/api/sites?limit=500");
+    let data = await r.json();
+    if (!Array.isArray(data)) data = data.sites || [];
+    sites = data;
+    renderTable();
+  } catch (e) {
+    document.getElementById("sitesBody").innerHTML =
+      '<tr><td colspan="5" class="muted">Could not load /api/sites</td></tr>';
+  }
+}
+
+function renderTable() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const body = document.getElementById("sitesBody");
+  const rows = sites.filter(s => {
+    const t = (s.title || "").toLowerCase();
+    const u = (s.url || "").toLowerCase();
+    return !q || t.includes(q) || u.includes(q);
+  });
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="5" class="muted">No sites found</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(s => {
+    const total = s.compat_total || 17;
+    const score = s.compat_score ?? 0;
+    const inter = s.interactions_count ?? s.interactions ?? 0;
+    return '<tr class="site-row" data-url="' + (s.url || "").replace(/"/g, "&quot;") + '">' +
+      '<td><a class="site-link" href="' + (s.url || "#") + '" target="_blank" rel="noopener">' +
+        (s.title || s.url || "") + "</a></td>" +
+      '<td class="center"><span class="badge ' + badgeClass(score, total) + '">' + score + "/" + total + "</span></td>" +
+      '<td class="center">' + fmtNum(s.trust_index ?? s.trust) + "</td>" +
+      '<td class="center">' + inter + "</td>" +
+      '<td class="muted">' + fmtDate(scanDate(s)) + "</td></tr>";
+  }).join("");
+  body.querySelectorAll("tr.site-row").forEach(tr => {
+    tr.addEventListener("click", ev => {
+      if (ev.target.closest("a")) return;
+      openModal(tr.dataset.url);
+    });
+  });
+}
+
+function findSite(url) {
+  return sites.find(s => s.url === url) || {};
+}
+
+async function openModal(url) {
+  const s = findSite(url);
+  const total = s.compat_total || 17;
+  document.getElementById("mTitle").textContent = s.title || url;
+  const u = document.getElementById("mUrl");
+  u.innerHTML = "";
+  const a = document.createElement("a");
+  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = url;
+  u.appendChild(a);
+  document.getElementById("mMeta").textContent =
+    "AI tools: " + (s.compat_score ?? 0) + "/" + total +
+    " \u00b7 Trust: " + fmtNum(s.trust_index ?? s.trust) +
+    " \u00b7 Scanned: " + fmtDate(scanDate(s));
+  const details = s.details || s.compat_details || {};
+  const cols = [[], []];
+  CHECKS.forEach((c, i) => cols[i % 2].push(c));
+  document.getElementById("mChecks").innerHTML =
+    [0, 1].map(col =>
+      '<div class="check-col">' + cols[col].map(c => {
+        const val = details[c.key];
+        // неприменимый чек: сканер вернул null (например, AI bots allowed
+        // на сайте с антиботом) — нейтральное N/A, ни красным, ни зелёным
+        if (c.nullable && (val === null || val === undefined)) {
+          return '<div class="check-row"><span>' + c.label +
+            '</span><span class="check-na">N/A</span></div>';
+        }
+        if (c.invert) {
+          // инвертированный чек: хорош исход, когда флаг False.
+          // False -> зелёное "No"; True -> красное "Yes".
+          const good = !val;
+          return '<div class="check-row"><span>' + c.label + '</span><span class="' +
+            (good ? "check-yes" : "check-no") + '">' + (good ? "No" : "Yes") + "</span></div>";
+        }
+        const yes = !!val;
+        return '<div class="check-row"><span>' + c.label + '</span><span class="' +
+          (yes ? "check-yes" : "check-no") + '">' + (yes ? "Yes" : "No") + "</span></div>";
+      }).join("") + "</div>"
+    ).join("");
+  document.getElementById("mErr").style.display = "none";
+  document.getElementById("deleteBtn").style.display = "";
+  openOverlay("modalOverlay");
+  loadInteractions(url);
+}
+
+async function loadInteractions(url) {
+  const box = document.getElementById("mInteractions");
+  box.textContent = "No interactions yet.";
+  try {
+    const r = await fetch("/api/site/interactions?url=" + encodeURIComponent(url));
+    if (!r.ok) return;
+    let data = await r.json();
+    if (!Array.isArray(data)) data = data.interactions || [];
+    if (!data.length) return;
+    box.innerHTML = data.slice(0, 10).map(i =>
+      '<div><span class="ag">' + (i.agent || i.agent_name || i.agent_id || "agent") + "</span> \u2014 " +
+      (i.task || i.action || "") + " \u00b7 " + fmtDate(i.timestamp || i.time) + "</div>"
+    ).join("");
+  } catch (e) { /* keep default */ }
+}
+
+function openOverlay(id) {
+  document.getElementById(id).classList.add("open");
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+document.getElementById("closeBtn").addEventListener("click", () => closeModal("modalOverlay"));
+document.getElementById("modalOverlay").addEventListener("click", ev => {
+  if (ev.target === ev.currentTarget) closeModal("modalOverlay");
+});
+document.getElementById("agentCloseBtn").addEventListener("click", () => closeModal("agentOverlay"));
+document.getElementById("agentOverlay").addEventListener("click", ev => {
+  if (ev.target === ev.currentTarget) closeModal("agentOverlay");
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape") { closeModal("modalOverlay"); closeModal("agentOverlay"); }
+});
+
+function currentUrl() {
+  const a = document.querySelector("#mUrl a");
+  return a ? a.textContent : "";
+}
+
+document.getElementById("deleteBtn").addEventListener("click", async () => {
+  const url = currentUrl();
+  if (!url) return;
+  const token = prompt("ADMIN_TOKEN:");
+  if (!token) return;
+  try {
+    const r = await fetch("/api/site/delete?url=" + encodeURIComponent(url), {
+      method: "DELETE",
+      headers: {"X-Admin-Token": token}
+    });
+    if (!r.ok) {
+      const t = await r.text();
+      alert("Delete failed: " + (t || r.status));
+      return;
+    }
+    closeModal("modalOverlay");
+    await Promise.all([loadSites(), loadStats()]);
+  } catch (e) {
+    alert("Delete failed: " + e);
+  }
+});
+
+document.getElementById("scanBtn").addEventListener("click", async () => {
+  const input = document.getElementById("searchInput");
+  const btn = document.getElementById("scanBtn");
+  let url = input.value.trim();
+  if (!url) { input.focus(); return; }
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  btn.disabled = true; btn.textContent = "Scanning\u2026";
+  try {
+    const r = await fetch("/api/scan", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: url})
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    let data = await r.json();
+    const res = data.site || data.result || data;
+    if (res.error) throw new Error(res.error);
+    const merged = Object.assign({}, findSite(res.url || url), res);
+    merged.url = res.url || url;
+    sites = [merged].concat(sites.filter(s => s.url !== merged.url));
+    renderTable();
+    await Promise.all([loadStats()]);
+    openModal(merged.url);
+  } catch (e) {
+    alert("Check failed \u2014 try again in a minute.");
+  } finally {
+    btn.disabled = false; btn.textContent = "Scan site";
+  }
+});
+
+document.getElementById("searchInput").addEventListener("input", renderTable);
+
+// ---------- Agents: клик по кубику открывает реестр агентов ----------
+
+let agentModalMode = "list";
+
+async function showAgents() {
+  agentModalMode = "list";
+  document.getElementById("aTitle").textContent = "Agents \u2014 AI interactions log";
+  document.getElementById("aMeta").textContent = "Click an agent to see its recorded actions.";
+  const body = document.getElementById("agentBody");
+  body.innerHTML = '<div class="muted">Loading&hellip;</div>';
+  openOverlay("agentOverlay");
+  try {
+    const r = await fetch("/api/agents");
+    let data = await r.json();
+    if (!Array.isArray(data)) data = data.agents || [];
+    if (!data.length) {
+      body.innerHTML = '<div class="muted">No agents yet.</div>';
+      return;
+    }
+    body.innerHTML =
+      '<table><thead><tr><th>Agent</th><th class="center">Interactions</th><th>Last seen</th></tr></thead><tbody>' +
+      data.map(a =>
+        '<tr class="site-row" data-agent="' + (a.agent_id || a.id || "").replace(/"/g, "&quot;") + '">' +
+        '<td><span class="site-link">' + (a.agent_id || a.id || "agent") + "</span></td>" +
+        '<td class="center">' + (a.interactions ?? a.interactions_count ?? 0) + "</td>" +
+        '<td class="muted">' + fmtDate(a.last_seen) + "</td></tr>"
+      ).join("") + "</tbody></table>";
+    body.querySelectorAll("tr.site-row").forEach(tr =>
+      tr.addEventListener("click", () => showAgentEvents(tr.dataset.agent)));
+  } catch (e) {
+    body.innerHTML = '<div class="muted">Could not load /api/agents</div>';
+  }
+}
+
+async function showAgentEvents(agentId) {
+  agentModalMode = "events";
+  document.getElementById("aTitle").textContent = "Agent: " + agentId;
+  document.getElementById("aMeta").textContent = "Recorded MCP actions of this agent.";
+  const body = document.getElementById("agentBody");
+  body.innerHTML = '<div class="muted">Loading&hellip;</div>';
+  try {
+    const r = await fetch("/api/agent/events?agent_id=" + encodeURIComponent(agentId));
+    let data = await r.json();
+    if (!Array.isArray(data)) data = data.events || [];
+    if (!data.length) {
+      body.innerHTML = '<div class="muted">No recorded events yet.</div>';
+    } else {
+      body.innerHTML =
+        '<table><thead><tr><th>Method</th><th>Arguments</th><th>Time</th></tr></thead><tbody>' +
+        data.map(e =>
+          '<tr><td><span class="site-link">' + (e.method || "") + "</span></td>" +
+          '<td class="muted" style="word-break:break-all;">' + (e.detail || "") + "</td>" +
+          '<td class="muted" style="white-space:nowrap;">' + fmtDate(e.ts) + "</td></tr>"
+        ).join("") + "</tbody></table>";
+    }
+    const back = document.createElement("button");
+    back.className = "back-btn";
+    back.textContent = "\u2190 Back to agents";
+    back.addEventListener("click", showAgents);
+    body.prepend(back);
+  } catch (e) {
+    body.innerHTML = '<div class="muted">Could not load /api/agent/events</div>';
+  }
+}
+
+document.getElementById("cube-agents").addEventListener("click", showAgents);
+
+loadStats();
+loadSites();
+</script>
+</body>
+</html>

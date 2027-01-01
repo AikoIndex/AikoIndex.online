@@ -1,0 +1,6 @@
+scanner.py
+agent_test.py
+*.db
+*.csv
+*.pyc
+__pycache__/

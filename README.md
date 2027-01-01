@@ -1,0 +1,59 @@
+# AikoIndex
+
+AI Compatibility Ranking of Websites — a live index that scans sites for
+AI accessibility and lets AI agents query the index via MCP.
+
+AikoIndex helps two audiences at once: site owners see how visible their
+resources are to AI agents, and agents get a reliable directory of sites
+with pre-computed accessibility data instead of guessing from page text.
+
+## How it works
+
+Each scan runs 17 checks — `llms.txt`, structured data (Schema.org, JSON-LD),
+readability without JavaScript, crawler and AI-bot access, MCP server probing —
+and caches the result for 24 hours. Checks that do not apply to a site
+(e.g. bot probes behind an anti-bot wall) are reported as `null` and excluded
+from the total score.
+
+Two indices are maintained:
+- **Compatibility Index** — how many of the 17 AI-accessibility checks a site passes
+- **Trust Index** — should the site be trusted
+
+## MCP endpoint
+
+    https://aikoindex.online/mcp
+
+### Connect
+
+Claude Code:
+
+    claude mcp add --transport http aikoindex https://aikoindex.online/mcp
+
+Claude Desktop: Settings → Connectors → Add custom connector, URL as above.
+
+### Tools
+
+| Tool | Description |
+|------|-------------|
+| `get_stats` | Index statistics: sites, candidates, interactions, agents |
+| `list_top_sites_tool` | Top sites ranked by AI compatibility |
+| `check_site` | Full 17-check scan (cached within 24h), stores result in the index |
+| `fetch_via_index` | Fetch site data from the index for an agent's task |
+
+Limits: 100 scans per day per IP.
+
+## Self-hosting
+
+Requires Python 3.10+ and a WSGI host (developed against Passenger).
+
+    pip install -r requirements.txt
+
+Point the web app to `web_server.py`; static files (`index.html`, `llms.txt`)
+live in the same directory. Databases (`main.db`, `potential.db`) are created
+automatically on first start.
+
+Admin token is read from the environment variable `AIKOIDEX_ADMIN_TOKEN`.
+
+## License
+
+MIT

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.aikoindex/aikoindex.online",
+  "title": "AikoIndex",
+  "description": "Live AI-compatibility index of websites for AI agents via MCP",
+  "version": "1.0.0",
+  "websiteUrl": "https://aikoindex.online",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://aikoindex.online/mcp"
+    }
+  ]
+}
