@@ -29,7 +29,7 @@ SCANNER_UNAVAILABLE = ("Scanner is not part of the public release. "
 import os  # noqa: E402
 ADMIN_TOKEN = os.environ.get("AIKOIDEX_ADMIN_TOKEN", "")
 
-BASE = Path.home() / "Aikoindex"
+BASE = Path(os.environ.get("AIKOIDEX_BASE", str(Path.home() / "Aikoindex")))
 init_db()
 
 app = Flask(__name__, static_folder=None)
